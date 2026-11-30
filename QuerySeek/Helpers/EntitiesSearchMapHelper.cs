@@ -20,24 +20,6 @@ public static class EntitiesSearchMapHelper
         return null;
     }
 
-    public static IEnumerable<WordMatchMeta[]> GetMatchesByWordAndAreas(
-        this KeyValuePair<byte, IReadOnlyDictionary<Key, WordMatchMeta[]>>[][] searchMap,
-        int wordId,
-        byte entityType,
-        IEnumerable<Key> areasKeys)
-    {
-        IReadOnlyDictionary<Key, WordMatchMeta[]>? matchesByContainers = GetMatchesByAreasDict(searchMap, wordId, entityType);
-        if (matchesByContainers == null) yield break;
-
-        foreach (Key containerKey in areasKeys)
-        {
-            if (!matchesByContainers.TryGetValue(containerKey, out WordMatchMeta[]? entityMatches))
-                continue;
-
-            yield return entityMatches;
-        }
-    }
-
     public static IReadOnlyDictionary<Key, WordMatchMeta[]>? GetMatchesByAreasDict(
         this KeyValuePair<byte, IReadOnlyDictionary<Key, WordMatchMeta[]>>[][] searchMap,
         int wordId,

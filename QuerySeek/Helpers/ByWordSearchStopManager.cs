@@ -3,27 +3,13 @@ namespace QuerySeek.Helpers;
 /// <summary>
 /// Ограничитель выборки по схожим словам
 /// </summary>
-public struct ByWordSearchStopManager
+public struct ByWordSearchStopManager(int quantity)
 {
-    public ByWordSearchStopManager(int quantity)
-    {
-        _quantity = quantity;
-        _matchesCount = 0;
-    }
-
-    public ByWordSearchStopManager()
-    {
-        _quantity = 45;
-        _matchesCount = 0;
-    }
-
-    private int _matchesCount;
-
-    private int _quantity;
+    private int _matchesCount = 0;
 
     public void IncrementMatch()
         => _matchesCount++;
 
     public readonly bool NeedContinue
-        => _matchesCount < _quantity;
+        => _matchesCount < quantity;
 }

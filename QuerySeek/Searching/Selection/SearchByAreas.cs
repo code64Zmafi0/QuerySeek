@@ -1,5 +1,7 @@
-using QuerySeek.Models;
+using System.Text.RegularExpressions;
 using QuerySeek.Helpers;
+using QuerySeek.Models;
+using QuerySeek.Searching.WordsSearch;
 
 namespace QuerySeek.Searching.Selection;
 
@@ -27,51 +29,78 @@ public class SearchByAreas(
         {
             QueryTokenContainer wordFromQuery = queryWordsBundle[queryWordPosition];
 
-            List<KeyValuePair<int, byte>> currentSimilarWordsBundle = wordFromQuery.SimilarWords;
-
             ByWordSearchStopManager wsm = similarsCountToStopProcess is null
-                ? new()
+                ? new(WordsSearchSimilaritySettings.SimilarsCountToStopProcess)
                 : new(similarsCountToStopProcess(wordFromQuery));
 
             if (!wsm.NeedContinue) continue;
 
-            for (int i = 0; i < currentSimilarWordsBundle.Count; i++)
+            IEnumerable<(int WordId, byte WordScore, WordMatchMeta[] WordMatches)> wordsMatches = OrderSimilarsMatches(
+                GetMatchesByWordsScores(wordFromQuery, entitiesSearchMap, areas, queryWordPosition));
+
+            foreach ((int WordId, byte WordScore, WordMatchMeta[] WordMatches) in wordsMatches)
             {
-                if (!wsm.NeedContinue)
-                    break;
+                if (!wsm.NeedContinue) break;
 
-                KeyValuePair<int, byte> indexWordInfo = currentSimilarWordsBundle[i];
-
-                int wordId = indexWordInfo.Key;
-
-                IEnumerable<Key> areasKeys = searchByMatchedTokens || wordFromQuery.PositionsInRequest.Length > 1
-                    ? areas.Select(a => a.Key)
-                    : areas.Where(a => !a.Matches.Exists(wm => wm.SearchTokenIndex == queryWordPosition))
-                           .Select(a => a.Key);
-
-                bool isMatchedWord = false;
-                foreach (WordMatchMeta[] matches in entitiesSearchMap.GetMatchesByWordAndAreas(
-                    wordId,
-                    TargetType,
-                    areasKeys))
+                foreach (WordMatchMeta wordMatchMeta in WordMatches)
                 {
-                    isMatchedWord = true;
+                    Key entityKey = new(TargetType, wordMatchMeta.EntityId);
+                    TokenMatch wordMatch = new(
+                        wordMatchMeta.NameWordPosition,
+                        wordMatchMeta.NameType,
+                        queryWordPosition,
+                        WordScore);
 
-                    foreach (WordMatchMeta wordMatchMeta in matches)
-                    {
-                        Key entityKey = new(TargetType, wordMatchMeta.EntityId);
-                        TokenMatch wordMatch = new(
-                            wordMatchMeta.NameWordPosition,
-                            wordMatchMeta.NameType,
-                            queryWordPosition,
-                            indexWordInfo.Value);
-
-                        AddResult(searchContext, entityKey, wordMatch);
-                    }
+                    AddResult(searchContext, entityKey, wordMatch);
                 }
 
-                if (isMatchedWord) wsm.IncrementMatch();
+                wsm.IncrementMatch();
             }
         }
     }
+
+    private IEnumerable<(int WordId, byte WordScore, WordMatchMeta[] WordMatches)> GetMatchesByWordsScores(
+        QueryTokenContainer wordFromQuery,
+        KeyValuePair<byte, IReadOnlyDictionary<Key, WordMatchMeta[]>>[][] entitiesSearchMap,
+        EntitySearchResult[] areas,
+        byte queryWordPosition)
+    {
+        List<KeyValuePair<int, byte>> similarWords = wordFromQuery.SimilarWords;
+        bool searchByMatched = searchByMatchedTokens || wordFromQuery.PositionsInRequest.Length > 1;
+
+        for (int i = 0; i < similarWords.Count; i++)
+        {
+            KeyValuePair<int, byte> wordInfo = similarWords[i];
+
+            IReadOnlyDictionary<Key, WordMatchMeta[]>? matchesByContainers = entitiesSearchMap.GetMatchesByAreasDict(
+                wordInfo.Key,
+                TargetType);
+
+            if (matchesByContainers == null) continue;
+
+            foreach (EntitySearchResult entitySearchResult in areas)
+            {
+                if (!matchesByContainers.TryGetValue(entitySearchResult.Key, out WordMatchMeta[]? matches)
+                    || (!searchByMatched && HasSearchTokenIndex(entitySearchResult.Matches, queryWordPosition)))
+                    continue;
+
+                yield return (wordInfo.Key, wordInfo.Value, matches);
+            }
+        }
+    }
+
+    private static bool HasSearchTokenIndex(List<TokenMatch> matches, int position)
+    {
+        for (int i = 0; i < matches.Count; i++)
+        {
+            if (matches[i].SearchTokenIndex == position)
+                return true;
+        }
+
+        return false;
+    }
+
+    protected virtual IEnumerable<(int WordId, byte WordScore, WordMatchMeta[] WordMatches)> OrderSimilarsMatches(
+        IEnumerable<(int WordId, byte WordScore, WordMatchMeta[] WordMatches)> values)
+        => values.OrderByDescending(i => i.WordScore);
 }

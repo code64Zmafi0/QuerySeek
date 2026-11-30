@@ -1,5 +1,6 @@
-using QuerySeek.Models;
 using QuerySeek.Helpers;
+using QuerySeek.Models;
+using QuerySeek.Searching.WordsSearch;
 
 namespace QuerySeek.Searching.Selection;
 
@@ -25,7 +26,7 @@ public class SearchWithTermFrequence(
             List<KeyValuePair<int, byte>> currentSimilarWordsBundle = wordFromQuery.SimilarWords;
 
             ByWordSearchStopManager wsm = similarsCountToStopProcess is null
-                ? new()
+                ? new(WordsSearchSimilaritySettings.SimilarsCountToStopProcess)
                 : new(similarsCountToStopProcess(wordFromQuery));
 
             if (!wsm.NeedContinue) continue;

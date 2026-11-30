@@ -1,6 +1,6 @@
 namespace QuerySeek.Searching.WordsSearch;
 
-public readonly record struct SimilarityTreshold(int MinMatchedNgrammsCount, int MaxMisses);
+public readonly record struct SimilarityTreshold(int MinMatches, int MaxMisses);
 
 public readonly record struct WordNgrammSearchState(
     byte Matches,
@@ -23,6 +23,8 @@ public record WordsSearchSimilaritySettings(
     int AlternativesCount = 1,
     int WordsSearchDictionaryPreallocate = 300_000)
 {
+    public static readonly int SimilarsCountToStopProcess = 45;
+
     public static readonly WordsSearchSimilaritySettings Default = new(
         MaxCheckingWordsCount: (word) =>
             word.WordText.Length < 4 ? 1000 : 500,

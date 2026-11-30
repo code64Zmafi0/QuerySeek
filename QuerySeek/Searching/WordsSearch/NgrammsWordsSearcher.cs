@@ -146,7 +146,7 @@ public static class NgrammsWordsSearcher
 
         void SearchSimilars(Word word, SimilarityTreshold similarityTreshold, int take)
         {
-            int minMatchedNgrammsCount = similarityTreshold.MinMatchedNgrammsCount;
+            int minMatchedNgrammsCount = similarityTreshold.MinMatches;
             int maxMisses = similarityTreshold.MaxMisses;
 
             NgrammSearch(wordsSearchProcessDict, wordsIdsByNgramms, word, similarityTreshold);
@@ -178,7 +178,7 @@ public static class NgrammsWordsSearcher
     {
         byte wordLength = (byte)queryWord.NGrammsHashes.Length;
 
-        int treshold = wordLength - similarityTreshold.MinMatchedNgrammsCount;
+        int treshold = wordLength - similarityTreshold.MinMatches;
         int maxMisses = similarityTreshold.MaxMisses;
 
         //Ищем в индексе слов, считаем совпавшие ngramm-ы и пропуски
