@@ -102,5 +102,5 @@ public class SearchByAreas(
 
     protected virtual IEnumerable<(int WordId, byte WordScore, WordMatchMeta[] WordMatches)> OrderSimilarsMatches(
         IEnumerable<(int WordId, byte WordScore, WordMatchMeta[] WordMatches)> values)
-        => values.OrderByDescending(i => i.WordScore);
+        => values;
 }
