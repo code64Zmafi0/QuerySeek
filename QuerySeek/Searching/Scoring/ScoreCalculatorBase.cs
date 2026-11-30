@@ -173,12 +173,16 @@ public class ScoreCalculatorBase<TContext> : IScoreCalculator<TContext> where TC
             {
                 QueryTokenContainer queryToken = context.SearchTokens[nodeMatch.SearchTokenIndex];
                 int nextQueryWordPosition = GetNewQueryWordPosition(queryTokensMatches, queryToken);
-                if (nextQueryWordPosition != -1) queryTokensMatches[nextQueryWordPosition] = nodeMatch;
+                if (nextQueryWordPosition != -1)
+                    queryTokensMatches[nextQueryWordPosition] = nodeMatch;
+                else if (previouslyCalculatedResult.Score < nodeMatch.Score)
+                    queryTokensMatches[i] = nodeMatch;
             }
-            else if (previouslyCalculatedResult.Score < nodeMatch.Score)
+            else
             {
                 queryTokensMatches[i] = nodeMatch;
             }
+
         }
     }
 
