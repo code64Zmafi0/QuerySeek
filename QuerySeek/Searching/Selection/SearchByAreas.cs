@@ -1,4 +1,3 @@
-using System.Text.RegularExpressions;
 using QuerySeek.Helpers;
 using QuerySeek.Models;
 using QuerySeek.Searching.WordsSearch;
