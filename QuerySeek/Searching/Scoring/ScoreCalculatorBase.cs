@@ -182,7 +182,6 @@ public class ScoreCalculatorBase<TContext> : IScoreCalculator<TContext> where TC
             {
                 queryTokensMatches[i] = nodeMatch;
             }
-
         }
     }
 

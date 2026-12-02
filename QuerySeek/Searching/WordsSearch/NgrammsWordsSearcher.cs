@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using Microsoft.Extensions.ObjectPool;
 using QuerySeek.Models;
 
 namespace QuerySeek.Searching.WordsSearch;
@@ -8,6 +9,17 @@ public static class NgrammsWordsSearcher
 {
     public const byte NGRAM_LENGTH = 3;
     public const byte MAX_WORD_LENGTH = 250;
+
+    private static ObjectPool<Dictionary<int, WordNgrammSearchState>>? ProcessDictsPool = null;
+
+    public static void InitializePool(int maximumRetained = 20)
+    {
+        ObjectPool<Dictionary<int, WordNgrammSearchState>> pool = new DefaultObjectPool<Dictionary<int, WordNgrammSearchState>>(
+            new ProcessDictionaryPoolPolicy(),
+            maximumRetained);
+
+        Interlocked.Exchange(ref ProcessDictsPool, pool);
+    }
 
     /// <summary>
     /// Производит расчет параметров схожести для слов с заданным минимальным совпадением 
@@ -82,39 +94,50 @@ public static class NgrammsWordsSearcher
     public static QueryTokenContainer[] CreateSearchTokensBundle(
         string[] splittedAndNormalizedQuery,
         IReadOnlyDictionary<int, NgrammAssociation[]> wordsIdsByNgramms,
-        WordsSearchSimilaritySettings settings,
+        WordsSearchSettings settings,
         IReadOnlyDictionary<string, string[]> alternativeWords,
         IReadOnlyDictionary<string, double> queryWordMultipliers)
     {
+        const int OptimalDictCapacity = 150_000;
+
         //Используем один словарь для расчета совпавщих слов для каждого слова из запроса дабы лишний раз не аллоцировать
-        Dictionary<int, WordNgrammSearchState> wordsSearchProcessDict = new(settings.WordsSearchDictionaryPreallocate);
+        Dictionary<int, WordNgrammSearchState> wordsSearchProcessDict = ProcessDictsPool is null
+            ? new(OptimalDictCapacity)
+            : ProcessDictsPool.Get();
 
-        QueryTokenContainer[] result = [.. splittedAndNormalizedQuery.Index().GroupBy(i => i.Item).Select(wordAndRepeats =>
+        try
         {
-            string wordFrowQuery = wordAndRepeats.Key;
-            int[] positions = [.. wordAndRepeats.Select(i => i.Index).Order()];
-            double multiplier = queryWordMultipliers.TryGetValue(wordFrowQuery, out var m) ? m : 1;
-
-            List<Word> words = [new(wordFrowQuery, GetNgramms(wordFrowQuery), multiplier)];
-
-            if (alternativeWords.TryGetValue(wordFrowQuery, out string[]? alts))
+            QueryTokenContainer[] result = [.. splittedAndNormalizedQuery.Index().GroupBy(i => i.Item).Select(wordAndRepeats =>
             {
-                words.AddRange(Array.ConvertAll(alts, alt => new Word(
-                    alt,
-                    GetNgramms(alt),
-                    queryWordMultipliers.TryGetValue(alt, out var m) ? m : 1)));
-            }
+                string wordFrowQuery = wordAndRepeats.Key;
+                int[] positions = [.. wordAndRepeats.Select(i => i.Index).Order()];
+                double multiplier = queryWordMultipliers.TryGetValue(wordFrowQuery, out var m) ? m : 1;
 
-            List<KeyValuePair<int, byte>> similarWords = SearchSimilarsByQueryWordAndAlternatives(
-                wordsSearchProcessDict,
-                wordsIdsByNgramms,
-                words,
-                settings);
+                List<Word> words = [new(wordFrowQuery, GetNgramms(wordFrowQuery), multiplier)];
 
-            return new QueryTokenContainer(words, positions, similarWords);
-        })];
+                if (alternativeWords.TryGetValue(wordFrowQuery, out string[]? alts))
+                {
+                    words.AddRange(Array.ConvertAll(alts, alt => new Word(
+                        alt,
+                        GetNgramms(alt),
+                        queryWordMultipliers.TryGetValue(alt, out var m) ? m : 1)));
+                }
 
-        return result;
+                List<KeyValuePair<int, byte>> similarWords = SearchSimilarsByQueryWordAndAlternatives(
+                    wordsSearchProcessDict,
+                    wordsIdsByNgramms,
+                    words,
+                    settings);
+
+                return new QueryTokenContainer(words, positions, similarWords);
+            })];
+
+            return result;
+        }
+        finally
+        {
+            ProcessDictsPool?.Return(wordsSearchProcessDict);
+        }
     }
 
     /// <summary>
@@ -124,7 +147,7 @@ public static class NgrammsWordsSearcher
         Dictionary<int, WordNgrammSearchState> wordsSearchProcessDict,
         IReadOnlyDictionary<int, NgrammAssociation[]> wordsIdsByNgramms,
         List<Word> queryWordAndAlternatives,
-        WordsSearchSimilaritySettings wordsSearchSettings)
+        WordsSearchSettings wordsSearchSettings)
     {
         List<KeyValuePair<int, byte>> result = [];
 

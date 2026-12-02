@@ -8,7 +8,7 @@ namespace QuerySeek.Searching.PipelineSteps;
 public class InitializeSearchTokensStep<TContext>(
     INormalizer normalizer,
     ITokenizer tokenizer,
-    WordsSearchSimilaritySettings wordsSearchSimilaritySettings,
+    WordsSearchSettings wordsSearchSimilaritySettings,
     Func<TContext, AlternativesAndMultiplers>? alternativesFactory = null)
     : IPipelineStep<TContext>
     where TContext : SearchContextBase

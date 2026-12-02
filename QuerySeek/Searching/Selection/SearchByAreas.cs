@@ -29,7 +29,7 @@ public class SearchByAreas(
             QueryTokenContainer wordFromQuery = queryWordsBundle[queryWordPosition];
 
             ByWordSearchStopManager wsm = similarsCountToStopProcess is null
-                ? new(WordsSearchSimilaritySettings.SimilarsCountToStopProcess)
+                ? new(WordsSearchSettings.SimilarsCountToStopProcess)
                 : new(similarsCountToStopProcess(wordFromQuery));
 
             if (!wsm.NeedContinue) continue;

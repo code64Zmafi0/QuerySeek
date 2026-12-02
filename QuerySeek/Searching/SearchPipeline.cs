@@ -43,13 +43,13 @@ public class SearchPipeline<TContext> : ISearchPipeline<TContext> where TContext
     public SearchPipeline<TContext> AddSearchTokens(
         INormalizer? normalizer = null,
         ITokenizer? tokenizer = null,
-        WordsSearchSimilaritySettings? wordsSearchSimilaritySettings = null,
+        WordsSearchSettings? wordsSearchSimilaritySettings = null,
         Func<TContext, AlternativesAndMultiplers>? alternativesFactory = null)
     {
         _steps.Add(new InitializeSearchTokensStep<TContext>(
             normalizer ?? DefaultNormalizer.Instance,
             tokenizer ?? DefaultTokenizer.Instance,
-            wordsSearchSimilaritySettings ?? WordsSearchSimilaritySettings.Default,
+            wordsSearchSimilaritySettings ?? WordsSearchSettings.Default,
             alternativesFactory));
         return this;
     }

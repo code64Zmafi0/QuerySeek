@@ -26,7 +26,7 @@ public class SearchWithTermFrequence(
             List<KeyValuePair<int, byte>> currentSimilarWordsBundle = wordFromQuery.SimilarWords;
 
             ByWordSearchStopManager wsm = similarsCountToStopProcess is null
-                ? new(WordsSearchSimilaritySettings.SimilarsCountToStopProcess)
+                ? new(WordsSearchSettings.SimilarsCountToStopProcess)
                 : new(similarsCountToStopProcess(wordFromQuery));
 
             if (!wsm.NeedContinue) continue;

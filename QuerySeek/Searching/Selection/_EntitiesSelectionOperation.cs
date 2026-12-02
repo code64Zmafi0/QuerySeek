@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using QuerySeek.Models;
 
@@ -16,33 +17,23 @@ public abstract class EntitiesSelectionOperation(byte targetType)
     /// После выполенения вызывается Scoring для сущностей текущего типа
     /// </summary>
     /// <param name="searchContext">Контекст поиска</param>
-    /// <param name="ct">Токен отмены</param>
     public abstract void Process(SearchContextBase searchContext);
-
-    /// <summary>
-    /// Добавляет в контекст поиска сущность
-    /// </summary>
-    public static void AddResult(SearchContextBase searchContext, Key key)
-    {
-        Dictionary<byte, Dictionary<Key, EntitySearchResult>> searchResult = searchContext.SearchResult;
-        IReadOnlyDictionary<Key, EntityMeta> entities = searchContext.Index.Entities;
-
-        ref var types = ref CollectionsMarshal.GetValueRefOrAddDefault(searchResult, key.Type, out var exists);
-
-        if (!exists)
-            types = [];
-
-        ref var matchesBundle = ref CollectionsMarshal.GetValueRefOrAddDefault(types!, key, out exists);
-
-        if (!exists)
-            matchesBundle = new(key, entities[key]);
-    }
 
     /// <summary>
     /// Добавляет в контекст поиска сущность и добавляет совпадение со словом из запроса
     /// </summary>
     public static void AddResult(SearchContextBase searchContext, Key key, TokenMatch wordMatch)
     {
+        EntitySearchResult entitySearchResult = AddResult(searchContext, key);
+        entitySearchResult.Matches.Add(wordMatch);
+    }
+
+    /// <summary>
+    /// Добавляет в контекст поиска сущность
+    /// </summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static EntitySearchResult AddResult(SearchContextBase searchContext, Key key)
+    {
         Dictionary<byte, Dictionary<Key, EntitySearchResult>> searchResult = searchContext.SearchResult;
         IReadOnlyDictionary<Key, EntityMeta> entities = searchContext.Index.Entities;
 
@@ -51,11 +42,11 @@ public abstract class EntitiesSelectionOperation(byte targetType)
         if (!exists)
             types = [];
 
-        ref EntitySearchResult? matchesBundle = ref CollectionsMarshal.GetValueRefOrAddDefault(types!, key, out exists);
+        ref EntitySearchResult? entitySearchResult = ref CollectionsMarshal.GetValueRefOrAddDefault(types!, key, out exists);
 
         if (!exists)
-            matchesBundle = new(key, entities[key]);
+            entitySearchResult = new(key, entities[key]);
 
-        matchesBundle!.Matches.Add(wordMatch);
+        return entitySearchResult!;
     }
 }
