@@ -73,6 +73,7 @@ Or implemet `IScoreCalculator<TContext>` and use your custom scorer. Use in `.Ad
 
 - If your entity cannot be found if the hierarchy parent is not found, be sure to set the IIndexedEntity.GetSearchArea method to improve performance
 - If you using AdditionalRule use a static intances for smaller memory
+- Use pooling for words search `NgrammsWordsSearcher.InitializePool` maximumRetained must be equal to your max count parallel requests
 
 ## Example - Sound library
 
